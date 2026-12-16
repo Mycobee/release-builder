@@ -91,7 +91,7 @@ if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
 	exit 1
 fi
 
-for p in git nvm convert $SED_COMMAND; do
+for p in git nvm magick $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
 		exit 1
