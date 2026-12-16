@@ -80,6 +80,17 @@ for v in \
 	fi
 done
 
+# Versions must look like 1.2.3
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+$'
+if ! [[ "$VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "NEW_VERSION '$VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
+if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "LAST_VERSION '$LAST_VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
+
 for p in git nvm convert $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
@@ -216,6 +227,16 @@ wait_input() {
 	wait_impl input "$@"
 }
 
+# Stop if a version bump did not change a file
+check_version_bump() {
+	for file in package.json package-lock.json src/wp-includes/version.php; do
+		if ! grep -qF "$VERSION+dev" "$file"; then
+			echo "Version bump failed: '$VERSION+dev' not found in $file" >&2
+			exit 1
+		fi
+	done
+}
+
 
 ###
 # Main program logic
@@ -273,6 +294,9 @@ wait_cmd 'dev-version-bump-version-php' \
 	$SED_COMMAND -ri \
 	"s#^(\\\$cp_version = )'[^\']+';\$#\\1'$VERSION+dev';#" \
 	src/wp-includes/version.php
+
+wait_cmd 'dev-version-check' \
+	check_version_bump
 
 git diff
 wait_action 'dev-version-inspect' \
