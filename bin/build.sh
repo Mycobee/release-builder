@@ -34,6 +34,7 @@ VERSION="$1"
 LAST_VERSION="$2"
 RELEASE_TYPE="release"
 RUN_TYPE=""
+AUTOMATED=0
 
 # Read the optional arguments after the two version numbers
 for arg in "${@:3}"; do
@@ -41,8 +42,10 @@ for arg in "${@:3}"; do
 		RELEASE_TYPE="hotfix"
 	elif [ "$arg" = --dryrun ]; then
 		RUN_TYPE="dryrun"
+	elif [ "$arg" = --automated ]; then
+		AUTOMATED=1
 	else
-		echo "Unknown argument '$arg'. Allowed: --hotfix, --dryrun" >&2
+		echo "Unknown argument '$arg'. Allowed: --hotfix, --dryrun, --automated" >&2
 		exit 1
 	fi
 done
@@ -69,7 +72,7 @@ for v in \
 	if [ -z "${!v}" ]; then
 		echo "$v variable not set!" >&2
 		if [[ "$v" = *VERSION* ]]; then
-			echo "Usage : $0 NEW_VERSION LAST_VERSION [--hotfix] [--dryrun]" >&2
+			echo "Usage : $0 NEW_VERSION LAST_VERSION [--hotfix] [--dryrun] [--automated]" >&2
 			echo "See   : $GITHUB_URL_RELEASE/releases" >&2
 		fi
 		exit 1
@@ -89,6 +92,22 @@ fi
 if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
 	echo "LAST_VERSION '$LAST_VERSION' must look like 1.2.3" >&2
 	exit 1
+fi
+
+# Automated runs are for patch releases only, for example 2.8.1 to 2.8.2
+if [ "$AUTOMATED" = 1 ]; then
+	LAST_MAJOR_MINOR="${LAST_VERSION%.*}"
+	LAST_PATCH="${LAST_VERSION##*.}"
+	NEXT_PATCH_VERSION="$LAST_MAJOR_MINOR.$((LAST_PATCH + 1))"
+	if [ "$VERSION" != "$NEXT_PATCH_VERSION" ]; then
+		echo "--automated is for patch releases only." >&2
+		echo "After $LAST_VERSION, the next patch release is $NEXT_PATCH_VERSION." >&2
+		exit 1
+	fi
+	if ! git -C "$CP_CORE_PATH" ls-remote --exit-code --tags origin "refs/tags/$LAST_VERSION+dev" > /dev/null; then
+		echo "Tag '$LAST_VERSION+dev' does not exist in the core repository." >&2
+		exit 1
+	fi
 fi
 
 for p in git nvm magick php $SED_COMMAND; do
@@ -120,6 +139,12 @@ realpath_bash() {
 
 [ -n "$RUN_TYPE" ] && RUN_TYPE_SUFFIX=".$RUN_TYPE" || RUN_TYPE_SUFFIX=""
 PROGRESS_FILE="$(realpath_bash "$VERSION$RUN_TYPE_SUFFIX.progress")"
+
+# Steps that an automated run skips. A person does them later.
+SKIPPED_FILE="$(realpath_bash "$VERSION$RUN_TYPE_SUFFIX.skipped")"
+if [ "$AUTOMATED" = 1 ]; then
+	rm -f "$SKIPPED_FILE"
+fi
 
 
 ###
@@ -184,10 +209,29 @@ wait_impl() {
 		fi
 		return
 	fi
+
+	# An automated run does not stop for a person
+	if [ "$AUTOMATED" = 1 ] && [ "$TYPE" != cmd ]; then
+		if [ "$ACTION" = dev-apply-fixes ] || [ "$ACTION" = dev-version-inspect ]; then
+			# Fixes are on the branch before the run, and check_version_bump checks the diff
+			echo "[[$ACTION: not needed (automated)]]" >&2
+			echo "$ACTION" >> "$PROGRESS_FILE"
+		else
+			echo "[[$ACTION: skipped (automated), do it later]]" >&2
+			echo "$ACTION" >> "$SKIPPED_FILE"
+		fi
+		echo >&2
+		return
+	fi
+
 	case $TYPE in
 		cmd)
 			echo -n "\$ $(token_quote "$@")" >&2
-			read i
+			if [ "$AUTOMATED" = 1 ]; then
+				echo >&2
+			else
+				read i
+			fi
 			eval "$(token_quote "$@")"
 			;;
 		action)
@@ -225,6 +269,28 @@ wait_action() {
 
 wait_input() {
 	wait_impl input "$@"
+}
+
+# Tell the person what the automated run skipped, and how to finish
+print_automated_summary() {
+	FINISH_COMMAND="bin/build.sh $VERSION $LAST_VERSION"
+	if [ "$RELEASE_TYPE" = hotfix ]; then
+		FINISH_COMMAND="$FINISH_COMMAND --hotfix"
+	fi
+	if [ "$RUN_TYPE" = dryrun ]; then
+		FINISH_COMMAND="$FINISH_COMMAND --dryrun"
+	fi
+
+	echo "AUTOMATED PART COMPLETE!"
+	echo
+	echo "These steps need a person:"
+	if [ -f "$SKIPPED_FILE" ]; then
+		cat "$SKIPPED_FILE"
+	fi
+	echo
+	echo "Test the release first. Then run this command to do the steps above"
+	echo "and the rest of the release:"
+	echo "  $FINISH_COMMAND"
 }
 
 # Stop if a version bump did not change a file
@@ -418,6 +484,12 @@ wait_action --dryrun-skip 'release-inspect-changelog' \
 wait_cmd --dryrun-skip 'update-api-test' \
 	ssh $CP_API_TEST \
 	/var/www/html/ClassicPress-APIs-Test/v1-upgrade-generator/update.sh
+
+# An automated run stops here. Testing and production need a person.
+if [ "$AUTOMATED" = 1 ]; then
+	print_automated_summary
+	exit 0
+fi
 
 wait_action --dryrun-skip 'release-test' \
 	'Ask people to test the release now:' \
