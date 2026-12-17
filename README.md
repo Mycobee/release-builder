@@ -14,6 +14,7 @@ You'll need the following programs installed on your computer:
 - `magick` (part of https://imagemagick.org/)
 - `git flow`: https://github.com/gittower/git-flow-next ([Homebrew](https://formulae.brew.sh/formula/git-flow-next))
 - `gpg`
+- `php` and `composer`: https://getcomposer.org/
 - `gnu-sed`: https://formulae.brew.sh/formula/gnu-sed (**MacOS only**)
 
 Copy `sample-config.sh` to `config.sh` and fill in the values.  In order to do

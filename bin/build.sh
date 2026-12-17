@@ -94,7 +94,7 @@ if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
 	exit 1
 fi
 
-for p in git nvm magick php $SED_COMMAND; do
+for p in git nvm magick php composer $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
 		exit 1
@@ -313,6 +313,16 @@ check_build_version() {
 	fi
 }
 
+# Stop if the build changed a file that is in git, for example
+# ca-bundle.crt when the composer packages are missing
+check_source_unchanged() {
+	if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+		echo "The build changed these files in $CP_CORE_PATH:" >&2
+		git status --short --untracked-files=no >&2
+		exit 1
+	fi
+}
+
 ###
 # Main program logic
 ###
@@ -423,8 +433,13 @@ wait_cmd '' \
 	nvm use
 wait_cmd 'dev-npm-install' \
 	npm install
+# The build makes ca-bundle.crt from a composer package
+wait_cmd 'dev-composer-install' \
+	composer install
 wait_cmd 'release-build' \
 	CLASSICPRESS_RELEASE=true npm run grunt build
+wait_cmd 'release-check-source-unchanged' \
+	check_source_unchanged
 
 wait_cmd '' \
 	cd "$CP_RELEASE_PATH"
