@@ -9,8 +9,8 @@
 #   - CP_CORE_PATH and CP_RELEASE_PATH from config.sh
 #   - your GPG folder (GNUPGHOME, or ~/.gnupg), to sign the release tags
 #
-# Server steps (ssh) do not work in the container yet. Use a dry run, or
-# --automated with a person to do the server steps later.
+# Server steps (ssh) do not work in the container yet. Use a dry run. A real
+# run, also with --automated, fails at the update-api-test step.
 
 set -e
 
