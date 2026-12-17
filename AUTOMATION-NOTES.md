@@ -37,5 +37,5 @@ before the branch goes upstream.
   is cached between runs.
 
 ## Not done
-- README section for `--automated`.
+
 - Translation packs (Phase 3) are not part of the automated run yet.
