@@ -94,22 +94,6 @@ if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
 	exit 1
 fi
 
-# Automated runs are for patch releases only, for example 2.8.1 to 2.8.2
-if [ "$AUTOMATED" = 1 ]; then
-	LAST_MAJOR_MINOR="${LAST_VERSION%.*}"
-	LAST_PATCH="${LAST_VERSION##*.}"
-	NEXT_PATCH_VERSION="$LAST_MAJOR_MINOR.$((LAST_PATCH + 1))"
-	if [ "$VERSION" != "$NEXT_PATCH_VERSION" ]; then
-		echo "--automated is for patch releases only." >&2
-		echo "After $LAST_VERSION, the next patch release is $NEXT_PATCH_VERSION." >&2
-		exit 1
-	fi
-	if ! git -C "$CP_CORE_PATH" ls-remote --exit-code --tags origin "refs/tags/$LAST_VERSION+dev" > /dev/null; then
-		echo "Tag '$LAST_VERSION+dev' does not exist in the core repository." >&2
-		exit 1
-	fi
-fi
-
 for p in git nvm magick php $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2

@@ -4,16 +4,14 @@ Open concerns for the `--automated` flag. Resolve or delete this file
 before the branch goes upstream.
 
 ## Not tested yet
-- No full release run. Only the patch guard (against real upstream tags)
-  and the step flow (in a test harness) are tested.
+- No full release run. Only the step flow (in a test harness) is tested.
 - Do one full `--automated --dryrun` run on a maintainer machine first.
 
 ## Design questions
 - Flag name: `--automated` (from the plan). `--automatic` is the other
   option.
-- The tag check runs `git ls-remote` on `origin` in `CP_CORE_PATH`. It
-  needs `origin` to be upstream. A checkout with a fork as `origin` fails
-  the check.
+- `--automated` works for any release. The code does not check the
+  release type. The README should suggest it for patch releases only.
 - The forum draft URL (`release-changelog-forums-draft`) is skipped in an
   automated run. The GitHub release text needs it later, so the finish
   run asks for it first.
