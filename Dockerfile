@@ -7,14 +7,18 @@ ARG GIT_FLOW_NEXT_VERSION=v2.1.0
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends \
 		ca-certificates \
+		composer \
 		curl \
 		git \
 		gnupg \
 		imagemagick \
 		perl \
 		php-cli \
+		php-mbstring \
+		php-xml \
 		pinentry-curses \
 		sed \
+		unzip \
 		xz-utils \
 	&& rm -rf /var/lib/apt/lists/*
 
