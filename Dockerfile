@@ -14,6 +14,7 @@ RUN apt-get update \
 		imagemagick \
 		perl \
 		php-cli \
+		php-curl \
 		php-mbstring \
 		php-xml \
 		pinentry-curses \
