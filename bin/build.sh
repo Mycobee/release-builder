@@ -282,6 +282,8 @@ print_automated_summary() {
 		echo "To clean up, run:"
 		echo "  cd \"$CP_CORE_PATH\" && git checkout develop && git reset --hard origin/develop"
 		echo "  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main"
+		echo "  cd \"$CP_CORE_PATH\" && git tag -d \"$VERSION+dev\""
+		echo "  rm \"$PROGRESS_FILE\""
 	fi
 }
 
@@ -566,7 +568,9 @@ if [ "$RUN_TYPE" = dryrun ]; then
 		'This was a DRY RUN. No changes were pushed or published, but local' \
 		'commits were made. To clean up, run:' \
 		"  cd \"$CP_CORE_PATH\" && git checkout develop && git reset --hard origin/develop" \
-		"  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main"
+		"  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main" \
+		"  cd \"$CP_CORE_PATH\" && git tag -d \"$VERSION+dev\"" \
+		"  rm \"$PROGRESS_FILE\""
 fi
 
 echo "RELEASE COMPLETE!"
