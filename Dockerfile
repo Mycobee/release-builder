@@ -36,5 +36,9 @@ RUN mkdir -p "$HOME" \
 		| PROFILE=/dev/null bash \
 	&& chmod -R a+rwX "$HOME"
 
+# npm install in ClassicPress tries to download Chrome for the JavaScript
+# tests. The release build does not need it, and the download fails here.
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+
 # The mounted repositories belong to your user, not to the container user
 RUN git config --system --add safe.directory '*'
