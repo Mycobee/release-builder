@@ -415,9 +415,11 @@ wait_cmd 'dev-checkout' \
 	git checkout $VERSION+dev
 wait_cmd 'dev-rm-build' \
 	rm -rf node_modules/ build/
-wait_cmd 'dev-nvm-install' \
+# No step names: `nvm use` sets PATH only for this run, so a resumed run
+# must do it again
+wait_cmd '' \
 	nvm install
-wait_cmd 'dev-nvm-use' \
+wait_cmd '' \
 	nvm use
 wait_cmd 'dev-npm-install' \
 	npm install
