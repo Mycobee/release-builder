@@ -291,6 +291,14 @@ print_automated_summary() {
 	echo "Test the release first. Then run this command to do the steps above"
 	echo "and the rest of the release:"
 	echo "  $FINISH_COMMAND"
+
+	if [ "$RUN_TYPE" = dryrun ]; then
+		echo
+		echo "This was a DRY RUN. Nothing was pushed, but local commits were made."
+		echo "To clean up, run:"
+		echo "  cd \"$CP_CORE_PATH\" && git checkout develop && git reset --hard origin/develop"
+		echo "  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main"
+	fi
 }
 
 # Stop if a version bump did not change a file
