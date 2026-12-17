@@ -30,6 +30,23 @@ gitGraph
     merge develop id: "next release PR" tag: "2.8.2"
 ```
 
+## Hotfixes
+
+A hotfix skips `develop`, so it ships only the fix. It is a PR into
+`main`. After the release, CI merges `main` back into `develop`, so
+`develop` has the fix too.
+
+```mermaid
+gitGraph
+    commit id: "2.8.1" tag: "2.8.1"
+    branch develop
+    commit id: "new feature"
+    checkout main
+    commit id: "hotfix PR" tag: "2.8.2"
+    checkout develop
+    merge main id: "back-merge"
+```
+
 ## Pipeline
 
 ```mermaid
