@@ -26,6 +26,16 @@ before the branch goes upstream.
 - The nvm resume fix (commit "Run nvm install and nvm use again when a
   release resumes") is a bug in upstream too. Send it as its own PR.
 
+## Local setup
+- `build.sh` needs nvm (`~/.nvm/nvm.sh`). Maintainers who use mise or
+  another Node manager must install nvm. `bin/docker-build.sh` avoids this.
+- git-flow-next needs `git flow init` one time in each repository. The
+  README does not say this.
+- The Docker container has no server access, so the `ssh` steps fail in a
+  real (not dry) run.
+- The container installs Node from `.nvmrc` on each run, because nothing
+  is cached between runs.
+
 ## Not done
 - README section for `--automated`.
 - Translation packs (Phase 3) are not part of the automated run yet.
