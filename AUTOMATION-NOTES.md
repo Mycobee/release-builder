@@ -21,9 +21,10 @@ before the branch goes upstream.
   that needs a cherry-pick during the run uses interactive mode.
 
 ## Dependencies
-- This branch includes #15, #16, #17 and #18 as merges. Rebuild it on
-  `main` after those PRs are merged.
-- #14 (local grunt) is not included. Check for conflicts after it merges.
+- This branch includes #14, #15, #16, #17 and #18 as merges. Rebuild it
+  on `main` after those PRs are merged.
+- The nvm resume fix (commit "Run nvm install and nvm use again when a
+  release resumes") is a bug in upstream too. Send it as its own PR.
 
 ## Local setup
 - `build.sh` needs nvm (`~/.nvm/nvm.sh`). Maintainers who use mise or
