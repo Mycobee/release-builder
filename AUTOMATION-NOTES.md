@@ -27,5 +27,5 @@ before the branch goes upstream.
   release resumes") is a bug in upstream too. Send it as its own PR.
 
 ## Not done
-- README section for `--automated`.
+
 - Translation packs (Phase 3) are not part of the automated run yet.

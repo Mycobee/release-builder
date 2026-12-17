@@ -43,6 +43,27 @@ The `bin/build.sh` does a release step-by-step, and saves progress to a text
 file like `1.1.2.progress`. This allows you to resume a release if a given step
 fails or if you need to abort the process partway through.
 
+## Automated mode
+
+`--automated` runs the release with no prompts. Use it for patch
+releases, for example `bin/build.sh 2.8.1 2.8.0 --automated`.
+
+- Commands run with no stop.
+- Steps that need a person (for example the forum draft) are skipped and
+  saved in a file like `2.8.1.skipped`.
+- The run stops after the test API update. Test the release, then run the
+  same command without `--automated` to do the skipped steps and the rest
+  of the release.
+- Put all fixes on `develop` before the run. The script does not stop to
+  apply fixes.
+
+**Do not use `--automated` with `--hotfix`.** A hotfix starts from `main`,
+and the fixes must be cherry-picked during the run, at the
+`dev-apply-fixes` step. An automated run skips that step, so the hotfix
+release has no fixes. Run hotfixes without `--automated`.
+
+## Prompts
+
 There are three kinds of prompts that the script may emit:
 
 1. ```
