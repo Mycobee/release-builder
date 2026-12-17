@@ -56,7 +56,7 @@ __find_git_identity() {
 
 __build_image() {
 	echo "Building the $IMAGE_NAME image. The first build takes some minutes."
-	docker build --tag "$IMAGE_NAME" .
+	docker build --progress=plain --tag "$IMAGE_NAME" .
 }
 
 __run_build() {
