@@ -385,7 +385,7 @@ wait_cmd 'dev-version-bump-version-php' \
 wait_cmd 'dev-version-check' \
 	check_version_bump
 
-git diff
+git --no-pager diff
 wait_action 'dev-version-inspect' \
 	"inspect above output:" \
 	"verify version updated to '$VERSION+dev' in package.json, package-lock.json and version.php" \
