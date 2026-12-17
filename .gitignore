@@ -1,4 +1,5 @@
 /config.sh
 /*.progress
+/*.skipped
 /images/ClassicPress-release-banner-*.png
 !/images/ClassicPress-release-banner-template.png
