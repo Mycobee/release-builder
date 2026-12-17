@@ -57,13 +57,3 @@ flowchart LR
     D --> E{Approve?}
     E -- yes --> F[Publish]
 ```
-
-## Open questions
-
-1. **Signing.** Today the tags are signed with a key on a maintainer's
-   computer. Does the key go into GitHub, or does a maintainer still sign
-   the tag?
-2. **Servers.** Today the script logs in to the API servers. Can CI
-   update them, for example with a pull request to `ClassicPress-APIs`?
-3. **Version number.** Does it come from the release PR, or from a
-   button in GitHub Actions?
