@@ -23,9 +23,11 @@ RUN apt-get update \
 		xz-utils \
 	&& rm -rf /var/lib/apt/lists/*
 
-# git-flow-next, checked against the release checksums
+# git-flow-next, checked against the release checksums.
+# Docker sets TARGETARCH to amd64, or to arm64 on Apple Silicon Macs.
+ARG TARGETARCH
 RUN cd /tmp \
-	&& file="git-flow-next-$GIT_FLOW_NEXT_VERSION-linux-amd64.tar.gz" \
+	&& file="git-flow-next-$GIT_FLOW_NEXT_VERSION-linux-$TARGETARCH.tar.gz" \
 	&& url="https://github.com/gittower/git-flow-next/releases/download/$GIT_FLOW_NEXT_VERSION" \
 	&& curl -fsSLO "$url/$file" \
 	&& curl -fsSLO "$url/git-flow-next-$GIT_FLOW_NEXT_VERSION-checksums.txt" \
