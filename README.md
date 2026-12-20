@@ -21,6 +21,11 @@ Copy `sample-config.sh` to `config.sh` and fill in the values.  In order to do
 an official ClassicPress release, you'll need the correct key registered with
 GPG on your computer.
 
+To run the script without installing these programs, use Docker:
+`bin/docker-build.sh` takes the same arguments as `bin/build.sh` and runs it in
+a container that has all the programs. The server steps (`ssh`) do not work in
+the container yet.
+
 Run `bin/build.sh`.  It will display usage information that indicates the
 correct arguments, which include the current version number and the previous
 version number.  Security releases should also use the `--hotfix` argument to do
