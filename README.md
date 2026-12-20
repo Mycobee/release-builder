@@ -57,10 +57,7 @@ releases, for example `bin/build.sh 2.8.1 2.8.0 --automated`.
 - Put all fixes on `develop` before the run. The script does not stop to
   apply fixes.
 
-**Do not use `--automated` with `--hotfix`.** A hotfix starts from `main`,
-and the fixes must be cherry-picked during the run, at the
-`dev-apply-fixes` step. An automated run skips that step, so the hotfix
-release has no fixes. Run hotfixes without `--automated`.
+Hotfixes remain manual and follow the existing process.
 
 ## Prompts
 
