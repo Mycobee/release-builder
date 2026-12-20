@@ -33,9 +33,23 @@ cd ..
 VERSION="$1"
 LAST_VERSION="$2"
 RELEASE_TYPE="release"
-[ "$3" = hotfix ] && RELEASE_TYPE="hotfix"
-[ "$3" = dryrun ] && RUN_TYPE="dryrun"
-[ "$4" = dryrun ] && RUN_TYPE="dryrun"
+RUN_TYPE=""
+AUTOMATED=0
+
+# Read the optional arguments after the two version numbers
+for arg in "${@:3}"; do
+	if [ "$arg" = --hotfix ]; then
+		RELEASE_TYPE="hotfix"
+	elif [ "$arg" = --dryrun ]; then
+		RUN_TYPE="dryrun"
+	elif [ "$arg" = --automated ]; then
+		AUTOMATED=1
+	else
+		echo "Unknown argument '$arg'. Allowed: --hotfix, --dryrun, --automated" >&2
+		exit 1
+	fi
+done
+
 GITHUB_URL_CORE="https://github.com/ClassicPress/ClassicPress"
 GITHUB_URL_RELEASE="https://github.com/ClassicPress/ClassicPress-release"
 
@@ -58,7 +72,7 @@ for v in \
 	if [ -z "${!v}" ]; then
 		echo "$v variable not set!" >&2
 		if [[ "$v" = *VERSION* ]]; then
-			echo "Usage : $0 NEW_VERSION LAST_VERSION [hotfix] [dryrun]" >&2
+			echo "Usage : $0 NEW_VERSION LAST_VERSION [--hotfix] [--dryrun] [--automated]" >&2
 			echo "See   : $GITHUB_URL_RELEASE/releases" >&2
 		fi
 		exit 1
@@ -69,7 +83,18 @@ for v in \
 	fi
 done
 
-for p in git nvm convert $SED_COMMAND; do
+# Versions must look like 1.2.3
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+$'
+if ! [[ "$VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "NEW_VERSION '$VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
+if ! [[ "$LAST_VERSION" =~ $VERSION_PATTERN ]]; then
+	echo "LAST_VERSION '$LAST_VERSION' must look like 1.2.3" >&2
+	exit 1
+fi
+
+for p in git nvm magick php composer $SED_COMMAND; do
 	if ! type -t $p > /dev/null; then
 		echo "Program/function \`$p\` not found, make sure it is installed!" >&2
 		exit 1
@@ -98,6 +123,12 @@ realpath_bash() {
 
 [ -n "$RUN_TYPE" ] && RUN_TYPE_SUFFIX=".$RUN_TYPE" || RUN_TYPE_SUFFIX=""
 PROGRESS_FILE="$(realpath_bash "$VERSION$RUN_TYPE_SUFFIX.progress")"
+
+# Steps that an automated run skips. A person does them later.
+SKIPPED_FILE="$(realpath_bash "$VERSION$RUN_TYPE_SUFFIX.skipped")"
+if [ "$AUTOMATED" = 1 ]; then
+	rm -f "$SKIPPED_FILE"
+fi
 
 
 ###
@@ -162,10 +193,29 @@ wait_impl() {
 		fi
 		return
 	fi
+
+	# An automated run does not stop for a person
+	if [ "$AUTOMATED" = 1 ] && [ "$TYPE" != cmd ]; then
+		if [ "$ACTION" = dev-apply-fixes ] || [ "$ACTION" = dev-version-inspect ]; then
+			# Fixes are on the branch before the run, and check_version_bump checks the diff
+			echo "[[$ACTION: not needed (automated)]]" >&2
+			echo "$ACTION" >> "$PROGRESS_FILE"
+		else
+			echo "[[$ACTION: skipped (automated), do it later]]" >&2
+			echo "$ACTION" >> "$SKIPPED_FILE"
+		fi
+		echo >&2
+		return
+	fi
+
 	case $TYPE in
 		cmd)
 			echo -n "\$ $(token_quote "$@")" >&2
-			read i
+			if [ "$AUTOMATED" = 1 ]; then
+				echo >&2
+			else
+				read i
+			fi
 			eval "$(token_quote "$@")"
 			;;
 		action)
@@ -205,6 +255,75 @@ wait_input() {
 	wait_impl input "$@"
 }
 
+# Tell the person what the automated run skipped, and how to finish
+print_automated_summary() {
+	FINISH_COMMAND="bin/build.sh $VERSION $LAST_VERSION"
+	if [ "$RELEASE_TYPE" = hotfix ]; then
+		FINISH_COMMAND="$FINISH_COMMAND --hotfix"
+	fi
+	if [ "$RUN_TYPE" = dryrun ]; then
+		FINISH_COMMAND="$FINISH_COMMAND --dryrun"
+	fi
+
+	echo "AUTOMATED PART COMPLETE!"
+	echo
+	echo "These steps need a person:"
+	if [ -f "$SKIPPED_FILE" ]; then
+		cat "$SKIPPED_FILE"
+	fi
+	echo
+	echo "Test the release first. Then run this command to do the steps above"
+	echo "and the rest of the release:"
+	echo "  $FINISH_COMMAND"
+
+	if [ "$RUN_TYPE" = dryrun ]; then
+		echo
+		echo "This was a DRY RUN. Nothing was pushed, but local commits were made."
+		echo "To clean up, run:"
+		echo "  cd \"$CP_CORE_PATH\" && git checkout develop && git reset --hard origin/develop"
+		echo "  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main"
+		echo "  cd \"$CP_CORE_PATH\" && git tag -d \"$VERSION+dev\""
+		echo "  rm \"$PROGRESS_FILE\""
+	fi
+}
+
+# Stop if a version bump did not change a file
+check_version_bump() {
+	for file in package.json package-lock.json src/wp-includes/version.php; do
+		if ! grep -qF "$VERSION+dev" "$file"; then
+			echo "Version bump failed: '$VERSION+dev' not found in $file" >&2
+			exit 1
+		fi
+	done
+}
+
+# Stop if a PHP file in the build has a syntax error
+check_php_syntax() {
+	for file in $(find . -name '*.php' -not -path './.git/*'); do
+		if ! php -l "$file" > /dev/null; then
+			echo "PHP syntax error in $file" >&2
+			exit 1
+		fi
+	done
+}
+
+# Stop if the build does not have the release version
+check_build_version() {
+	if ! grep -qF "\$cp_version = '$VERSION';" wp-includes/version.php; then
+		echo "wp-includes/version.php does not have version '$VERSION'" >&2
+		exit 1
+	fi
+}
+
+# Stop if the build changed a file that is in git, for example
+# ca-bundle.crt when the composer packages are missing
+check_source_unchanged() {
+	if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+		echo "The build changed these files in $CP_CORE_PATH:" >&2
+		git status --short --untracked-files=no >&2
+		exit 1
+	fi
+}
 
 ###
 # Main program logic
@@ -263,7 +382,10 @@ wait_cmd 'dev-version-bump-version-php' \
 	"s#^(\\\$cp_version = )'[^\']+';\$#\\1'$VERSION+dev';#" \
 	src/wp-includes/version.php
 
-git diff
+wait_cmd 'dev-version-check' \
+	check_version_bump
+
+git --no-pager diff
 wait_action 'dev-version-inspect' \
 	"inspect above output:" \
 	"verify version updated to '$VERSION+dev' in package.json, package-lock.json and version.php" \
@@ -305,16 +427,21 @@ wait_cmd 'dev-checkout' \
 	git checkout $VERSION+dev
 wait_cmd 'dev-rm-build' \
 	rm -rf node_modules/ build/
-wait_cmd 'dev-nvm-install' \
+# No step names: `nvm use` sets PATH only for this run, so a resumed run
+# must do it again
+wait_cmd '' \
 	nvm install
-wait_cmd 'dev-nvm-use' \
+wait_cmd '' \
 	nvm use
 wait_cmd 'dev-npm-install' \
 	npm install
-wait_cmd 'dev-npm-install-grunt' \
-	npm list grunt-cli || npm install -g grunt-cli
+# The build makes ca-bundle.crt from a composer package
+wait_cmd 'dev-composer-install' \
+	composer install
 wait_cmd 'release-build' \
-	CLASSICPRESS_RELEASE=true grunt build
+	CLASSICPRESS_RELEASE=true npm run grunt build
+wait_cmd 'release-check-source-unchanged' \
+	check_source_unchanged
 
 wait_cmd '' \
 	cd "$CP_RELEASE_PATH"
@@ -343,6 +470,10 @@ wait_cmd 'release-git-commit' \
 	git commit -m "Release $VERSION"
 wait_cmd 'release-check-files' \
 	../bin/check-release-files.pl
+wait_cmd 'release-check-php-syntax' \
+	check_php_syntax
+wait_cmd 'release-check-version' \
+	check_build_version
 
 wait_cmd 'release-finish' \
 	GIT_COMMITTER_NAME='ClassyBot Releases' \
@@ -362,6 +493,12 @@ wait_action --dryrun-skip 'release-inspect-changelog' \
 wait_cmd --dryrun-skip 'update-api-test' \
 	ssh $CP_API_TEST \
 	/var/www/html/ClassicPress-APIs-Test/v1-upgrade-generator/update.sh
+
+# An automated run stops here. Testing and production need a person.
+if [ "$AUTOMATED" = 1 ]; then
+	print_automated_summary
+	exit 0
+fi
 
 wait_action --dryrun-skip 'release-test' \
 	'Ask people to test the release now:' \
@@ -431,7 +568,9 @@ if [ "$RUN_TYPE" = dryrun ]; then
 		'This was a DRY RUN. No changes were pushed or published, but local' \
 		'commits were made. To clean up, run:' \
 		"  cd \"$CP_CORE_PATH\" && git checkout develop && git reset --hard origin/develop" \
-		"  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main"
+		"  cd \"$CP_CORE_PATH\" && git checkout main && git reset --hard origin/main" \
+		"  cd \"$CP_CORE_PATH\" && git tag -d \"$VERSION+dev\"" \
+		"  rm \"$PROGRESS_FILE\""
 fi
 
 echo "RELEASE COMPLETE!"

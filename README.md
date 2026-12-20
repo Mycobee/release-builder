@@ -11,9 +11,10 @@ You'll need the following programs installed on your computer:
 
 - `git`
 - `nvm`: https://github.com/nvm-sh/nvm
-- `convert` (part of https://imagemagick.org/)
+- `magick` (part of https://imagemagick.org/)
 - `git flow`: https://github.com/gittower/git-flow-next ([Homebrew](https://formulae.brew.sh/formula/git-flow-next))
 - `gpg`
+- `php` and `composer`: https://getcomposer.org/
 - `gnu-sed`: https://formulae.brew.sh/formula/gnu-sed (**MacOS only**)
 
 Copy `sample-config.sh` to `config.sh` and fill in the values.  In order to do
@@ -22,7 +23,7 @@ GPG on your computer.
 
 Run `bin/build.sh`.  It will display usage information that indicates the
 correct arguments, which include the current version number and the previous
-version number.  Security releases should also use the `hotfix` argument to do
+version number.  Security releases should also use the `--hotfix` argument to do
 a hotfix release according to the
 [`git flow` model](https://nvie.com/posts/a-successful-git-branching-model/),
 and regular releases should not.  For example:
@@ -31,7 +32,7 @@ and regular releases should not.  For example:
 
   This will release a new version `1.2.0` based on the code in the `develop` branch.
 
-- **Security release**: `bin/build.sh 1.1.2 1.1.1 hotfix`
+- **Security release**: `bin/build.sh 1.1.2 1.1.1 --hotfix`
 
   This will release a new version `1.1.2` based on the code in the `master` branch.
 
@@ -42,11 +43,29 @@ The `bin/build.sh` does a release step-by-step, and saves progress to a text
 file like `1.1.2.progress`. This allows you to resume a release if a given step
 fails or if you need to abort the process partway through.
 
+## Automated mode
+
+`--automated` runs the release with no prompts. Use it for patch
+releases, for example `bin/build.sh 2.8.1 2.8.0 --automated`.
+
+- Commands run with no stop.
+- Steps that need a person (for example the forum draft) are skipped and
+  saved in a file like `2.8.1.skipped`.
+- The run stops after the test API update. Test the release, then run the
+  same command without `--automated` to do the skipped steps and the rest
+  of the release.
+- Put all fixes on `develop` before the run. The script does not stop to
+  apply fixes.
+
+Hotfixes remain manual and follow the existing process.
+
+## Prompts
+
 There are three kinds of prompts that the script may emit:
 
 1. ```
    [[release-banner]]
-   $ convert ...
+   $ magick ...
    ```
 
    A prompt with `$ ` indicates that the script is going to run the command
